@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ammo Academy | Excellence in Optics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #020617; color: #f8fafc; -webkit-tap-highlight-color: transparent; }
+        .glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .sidebar-scroll::-webkit-scrollbar { width: 4px; }
+        .active-lesson { background: linear-gradient(90deg, #ef4444 0%, #b91c1c 100%); color: white !important; }
+        .locked { opacity: 0.4; cursor: not-allowed; filter: grayscale(1); }
+        .video-wrapper { position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 16px; @media (min-width: 768px) { border-radius: 24px; } }
+        .video-wrapper iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        
+        /* Mobile Sidebar Animation */
+        #sidebar { transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        @media (max-width: 1024px) {
+            #sidebar { transform: translateX(-100%); position: fixed; z-index: 40; height: 100%; }
+            #sidebar.open { transform: translateX(0); }
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden bg-[#020617]">
+
+    <div id="overlay" onclick="toggleMenu()" class="fixed inset-0 bg-black/60 z-30 hidden backdrop-blur-sm"></div>
+
+    <div id="authScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-[#020617] p-4 overflow-y-auto">
+        <div class="glass p-6 md:p-10 rounded-[2rem] w-full max-w-md shadow-2xl border-white/5 my-auto">
+            <div class="text-center mb-8">
+                <div class="inline-flex p-3 rounded-2xl bg-red-600/10 mb-4">
+                    <i data-lucide="glasses" class="text-red-500 w-8 h-8"></i>
+                </div>
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tighter text-white uppercase italic">Ammo <span class="text-red-500">Academy</span></h1>
+                <p id="authSubtitle" class="text-slate-400 mt-2 text-xs md:text-sm">Elevando o padrão do atendimento ótico.</p>
+            </div>
+
+            <div class="space-y-4">
+                <div id="divNome" class="hidden space-y-1">
+                    <label class="text-[10px] font-bold text-slate-500 uppercase ml-2 tracking-widest">Nome do Colaborador</label>
+                    <input id="nome" type="text" class="w-full bg-slate-950 border border-white/10 p-4 rounded-2xl outline-none focus:border-red-500 transition-all text-sm">
+                </div>
+                <div class="space-y-1">
+                    <label class="text-[10px] font-bold text-slate-500 uppercase ml-2 tracking-widest">E-mail Corporativo</label>
+                    <input id="email" type="email" class="w-full bg-slate-950 border border-white/10 p-4 rounded-2xl outline-none focus:border-red-500 transition-all text-sm">
+                </div>
+                <div class="space-y-1">
+                    <label class="text-[10px] font-bold text-slate-500 uppercase ml-2 tracking-widest">Senha de Acesso</label>
+                    <input id="senha" type="password" class="w-full bg-slate-950 border border-white/10 p-4 rounded-2xl outline-none focus:border-red-500 transition-all text-sm">
+                </div>
+                <button onclick="executarAuth()" id="btnAcao" class="w-full bg-red-600 hover:bg-red-500 text-white py-4 rounded-2xl font-bold transition-all shadow-lg shadow-red-900/20 active:scale-95">Acessar Treinamentos</button>
+                <button onclick="toggleAuth()" id="btnTroca" class="w-full text-[10px] md:text-xs text-slate-500 font-bold hover:text-white transition-colors">Ainda não tem conta? <span class="text-red-500 underline">Crie uma agora</span></button>
+            </div>
+        </div>
+    </div>
+
+    <div id="appScreen" class="hidden flex h-full w-full">
+        <aside id="sidebar" class="w-[280px] md:w-80 bg-[#020617] border-r border-white/5 flex flex-col shrink-0">
+            <div class="p-6 md:p-8">
+                <div class="flex items-center justify-between mb-8 lg:mb-10">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-red-600 p-2 rounded-lg"><i data-lucide="glasses" class="text-white w-5 h-5"></i></div>
+                        <span class="font-extrabold text-lg md:text-xl tracking-tighter uppercase italic text-white">Ammo <span class="text-red-500 italic">Academy</span></span>
+                    </div>
+                    <button onclick="toggleMenu()" class="lg:hidden p-2 text-slate-400"><i data-lucide="x"></i></button>
+                </div>
+                
+                <div class="glass p-4 md:p-5 rounded-2xl border-white/5">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-[9px] font-bold text-slate-500 uppercase">Seu Progresso</span>
+                        <span id="txtProg" class="text-xs font-bold text-emerald-400">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden">
+                        <div id="barProg" class="bg-gradient-to-r from-emerald-600 to-emerald-400 h-full w-0 transition-all duration-1000"></div>
+                    </div>
+                </div>
+            </div>
+
+            <nav id="menu" class="flex-1 overflow-y-auto sidebar-scroll px-4 pb-8 space-y-6"></nav>
+
+            <div class="p-4 md:p-6 border-t border-white/5 flex items-center justify-between bg-slate-950/50">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-red-600 to-orange-500 flex items-center justify-center font-bold text-xs text-white" id="userIniciais"></div>
+                    <div class="max-w-[120px]">
+                        <p id="labelUser" class="text-xs md:text-sm font-bold text-white truncate"></p>
+                        <p class="text-[9px] text-slate-500 uppercase font-black">Colaborador</p>
+                    </div>
+                </div>
+                <button onclick="location.reload()" class="p-2 hover:bg-red-500/10 rounded-lg text-slate-500 hover:text-red-500 transition-all"><i data-lucide="log-out" class="w-4 h-4 md:w-5 h-5"></i></button>
+            </div>
+        </aside>
+
+        <main class="flex-1 overflow-y-auto bg-gradient-to-b from-slate-900/50 to-[#020617] relative">
+            <header class="lg:hidden flex items-center justify-between p-4 sticky top-0 bg-[#020617]/80 backdrop-blur-md z-20 border-b border-white/5">
+                <button onclick="toggleMenu()" class="p-2 bg-slate-800/50 rounded-xl text-white">
+                    <i data-lucide="menu"></i>
+                </button>
+                <span class="font-black text-xs tracking-[2px] uppercase text-red-500 italic">Módulos</span>
+                <div class="w-10"></div>
+            </header>
+
+            <div id="playerArea" class="hidden p-4 md:p-8 lg:p-12 max-w-5xl mx-auto animate-fade">
+                <div class="video-wrapper mb-6 md:mb-10 shadow-2xl">
+                    <iframe id="video" src="" frameborder="0" allowfullscreen allow="autoplay"></iframe>
+                </div>
+                
+                <div class="flex flex-col lg:flex-row justify-between items-start gap-6">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-3 mb-3 md:mb-4">
+                            <span id="viewMod" class="bg-red-500/10 text-red-500 text-[9px] md:text-[10px] font-black px-3 py-1 rounded-full border border-red-500/20 uppercase tracking-widest">Módulo</span>
+                        </div>
+                        <h2 id="titulo" class="text-2xl md:text-4xl font-extrabold text-white mb-3 md:mb-4 tracking-tight leading-tight"></h2>
+                        <p id="desc" class="text-slate-400 text-sm md:text-lg leading-relaxed"></p>
+                    </div>
+                    
+                    <button id="btnFinish" onclick="concluirAula()" class="w-full lg:w-auto shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white px-8 py-4 md:py-5 rounded-2xl lg:rounded-[2rem] font-bold transition-all shadow-xl shadow-emerald-900/20 flex items-center justify-center gap-3 active:scale-95">
+                        <i data-lucide="check-circle" class="w-5 h-5 md:w-6 h-6"></i> 
+                        Concluir Aula
+                    </button>
+                </div>
+            </div>
+            
+            <div id="emptyState" class="flex flex-col items-center justify-center h-[calc(100vh-80px)] md:h-full text-center p-6">
+                <div class="bg-slate-800/20 p-8 md:p-12 rounded-[2.5rem] border border-white/5 w-full max-w-sm">
+                    <i data-lucide="play-circle" class="w-12 h-12 md:w-16 h-16 mb-6 text-slate-700 mx-auto"></i>
+                    <h3 class="text-lg md:text-xl font-bold text-slate-400">Pronto para começar?</h3>
+                    <p class="text-slate-600 text-xs md:text-sm mt-2">Escolha uma aula no menu lateral e bons estudos.</p>
+                    <button onclick="toggleMenu()" class="lg:hidden mt-6 text-red-500 font-bold text-sm uppercase tracking-widest">Abrir Menu</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const API = "https://script.google.com/macros/s/AKfycbxyxGQU1m3aG7apZ6WkbkqwUB0EOKYyR5GjWxra2f690siAjShsn7h1nd4kljRhACNYAg/exec"; 
+        let isLogin = true;
+        let user = JSON.parse(localStorage.getItem('userAmmo'));
+        let aulas = [];
+        let aulaAtiva = null;
+
+        function toggleMenu() {
+            const sb = document.getElementById('sidebar');
+            const ov = document.getElementById('overlay');
+            sb.classList.toggle('open');
+            ov.classList.toggle('hidden');
+        }
+
+        function toggleAuth() {
+            isLogin = !isLogin;
+            document.getElementById('divNome').classList.toggle('hidden');
+            document.getElementById('authSubtitle').innerText = isLogin ? "Elevando o padrão do atendimento ótico." : "Crie sua conta para começar os treinamentos.";
+            document.getElementById('btnAcao').innerText = isLogin ? "Acessar Treinamentos" : "Criar Minha Conta";
+            document.getElementById('btnTroca').innerHTML = isLogin ? "Ainda não tem conta? <span class='text-red-500 underline'>Crie uma agora</span>" : "Já possui acesso? <span class='text-red-500 underline'>Faça login</span>";
+        }
+
+        async function executarAuth() {
+            const email = document.getElementById('email').value;
+            const senha = document.getElementById('senha').value;
+            const nome = document.getElementById('nome').value;
+            if(!email || !senha) return alert("Preencha os campos!");
+
+            if (isLogin) {
+                try {
+                    const res = await fetch(`${API}?action=login&email=${email}&senha=${senha}`);
+                    const data = await res.json();
+                    if (data.success) { user = data; localStorage.setItem('userAmmo', JSON.stringify(data)); iniciarPortal(); } 
+                    else { alert(data.message); }
+                } catch(e) { alert("Erro na conexão."); }
+            } else {
+                if(!nome) return alert("Por favor, digite seu nome.");
+                fetch(API, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'cadastrar', nome, email, senha }) });
+                alert("Cadastro solicitado! Tente fazer login em instantes.");
+                toggleAuth();
+            }
+        }
+
+        async function iniciarPortal() {
+            document.getElementById('authScreen').classList.add('hidden');
+            document.getElementById('appScreen').classList.remove('hidden');
+            document.getElementById('labelUser').innerText = user.nome;
+            document.getElementById('userIniciais').innerText = user.nome.substring(0,2).toUpperCase();
+
+            try {
+                const res = await fetch(`${API}?action=getAulas`);
+                aulas = await res.json();
+                renderMenu();
+            } catch(e) { console.error("Erro ao carregar aulas"); }
+        }
+
+        function renderMenu() {
+            const menu = document.getElementById('menu');
+            const concluidas = JSON.parse(localStorage.getItem('c_' + user.email)) || [];
+            menu.innerHTML = "";
+            
+            const modulos = [...new Set(aulas.map(a => a.modulo))];
+            modulos.forEach(modNome => {
+                const divMod = document.createElement('div');
+                divMod.innerHTML = `<h3 class="text-[9px] font-black text-slate-600 uppercase tracking-[3px] mb-3 ml-2">${modNome}</h3>`;
+                
+                const aulasDoModulo = aulas.filter(a => a.modulo === modNome);
+                aulasDoModulo.forEach(a => {
+                    const i = aulas.findIndex(aula => aula.id === a.id);
+                    const isLock = i > 0 && !concluidas.includes(aulas[i-1].id.toString());
+                    const isDone = concluidas.includes(a.id.toString());
+                    const isActive = aulaAtiva && aulaAtiva.id === a.id;
+
+                    divMod.innerHTML += `
+                        <button onclick="abrirAula(${i})" ${isLock ? 'disabled' : ''} 
+                            class="lesson-card w-full text-left p-4 rounded-xl text-xs transition-all flex items-center justify-between gap-3 mb-1.5 
+                            ${isLock ? 'locked' : 'text-slate-400'} ${isActive ? 'active-lesson shadow-lg shadow-red-900/20' : ''}">
+                            <div class="flex items-center gap-3 overflow-hidden">
+                                <i data-lucide="${isDone ? 'check-circle' : (isLock ? 'lock' : 'play')}" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span class="truncate font-semibold">${a.titulo}</span>
+                            </div>
+                        </button>`;
+                });
+                menu.appendChild(divMod);
+            });
+            
+            const p = Math.round((concluidas.length / aulas.length) * 100) || 0;
+            document.getElementById('txtProg').innerText = p + "%";
+            document.getElementById('barProg').style.width = p + "%";
+            lucide.createIcons();
+        }
+
+        function abrirAula(idx) {
+            aulaAtiva = aulas[idx];
+            document.getElementById('emptyState').classList.add('hidden');
+            document.getElementById('playerArea').classList.remove('hidden');
+            
+            let url = aulaAtiva.videoUrl;
+            if(url.includes('drive.google.com')) {
+                let id = url.match(/[-\w]{25,}/);
+                document.getElementById('video').src = `https://drive.google.com/file/d/${id}/preview`;
+            } else {
+                document.getElementById('video').src = url.replace('watch?v=', 'embed/');
+            }
+            
+            document.getElementById('titulo').innerText = aulaAtiva.titulo;
+            document.getElementById('viewMod').innerText = aulaAtiva.modulo;
+            document.getElementById('desc').innerText = aulaAtiva.desc || "Assista ao vídeo completo para concluir.";
+            
+            const btn = document.getElementById('btnFinish');
+            const concluidas = JSON.parse(localStorage.getItem('c_' + user.email)) || [];
+            btn.classList.toggle('hidden', concluidas.includes(aulaAtiva.id.toString()));
+
+            if(window.innerWidth < 1024) toggleMenu(); // Fecha menu ao escolher aula no mobile
+            renderMenu();
+            document.querySelector('main').scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        async function concluirAula() {
+            let concluidas = JSON.parse(localStorage.getItem('c_' + user.email)) || [];
+            if (!concluidas.includes(aulaAtiva.id.toString())) {
+                concluidas.push(aulaAtiva.id.toString());
+                localStorage.setItem('c_' + user.email, JSON.stringify(concluidas));
+                fetch(API, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'concluir', email: user.email, aulaId: aulaAtiva.id }) });
+                renderMenu();
+                document.getElementById('btnFinish').classList.add('hidden');
+            }
+        }
+
+        if(user) iniciarPortal();
+        lucide.createIcons();
+    </script>
+</body>
+</html>
